@@ -1,6 +1,11 @@
 name: Android installation and launch
 on:
   workflow_dispatch:
+    inputs:
+      arm:
+        description: Test ARM libraries with Android native translation and upgrade from v0.1.1
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -47,7 +52,7 @@ jobs:
           adb shell input keyevent 82
           adb shell getprop ro.product.cpu.abilist
       - name: Check editor
-        run: bash tests/android-smoke.sh ${{ matrix.bits }}
+        run: bash tests/android-smoke.sh ${{ matrix.bits }} ${{ inputs.arm }}
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
