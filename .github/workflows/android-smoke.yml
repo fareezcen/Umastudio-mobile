@@ -29,9 +29,17 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           sudo chmod 666 /dev/kvm
           sdkmanager --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdk.log"
-          echo no | avdmanager create avd -f -n studio -k "$IMAGE" --device pixel_2
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avds"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -f -n studio -k "$IMAGE" --device pixel_2 -p "$ANDROID_AVD_HOME/studio.avd"
+          test -s "$ANDROID_AVD_HOME/studio.avd/config.ini"
+          printf 'avd.ini.encoding=UTF-8\npath=%s/studio.avd\ntarget=android-%s\n' "$ANDROID_AVD_HOME" "${{ matrix.api }}" > "$ANDROID_AVD_HOME/studio.ini"
+          "$ANDROID_HOME/emulator/emulator" -list-avds
           "$ANDROID_HOME/emulator/emulator" -avd studio -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 -memory 2560 > "$RUNNER_TEMP/emu.log" 2>&1 &
-          timeout 240 adb wait-for-device || { tail -60 "$RUNNER_TEMP/emu.log"; exit 1; }
+          pid=$!
+          sleep 6
+          kill -0 "$pid" || { tail -60 "$RUNNER_TEMP/emu.log"; exit 1; }
+          timeout 120 adb wait-for-device || { tail -60 "$RUNNER_TEMP/emu.log"; exit 1; }
           for i in {1..100}; do
             if adb shell getprop sys.boot_completed | grep -q '1'; then break; fi
             sleep 2
