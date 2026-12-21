@@ -18,7 +18,7 @@ pub fn create() -> Vec<Object> {
         });
     };
     add(
-        "Atap lentera",
+        "Lantern roof",
         "cone",
         red,
         [0., 4.5, 0.],
@@ -26,7 +26,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Mercusuar",
+        "Lighthouse",
         "tower",
         white,
         [0., 0.96, 0.],
@@ -34,7 +34,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Sabuk merah",
+        "Red band",
         "tower",
         red,
         [0., 1.96, 0.],
@@ -42,7 +42,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Menara atas",
+        "Upper tower",
         "tower",
         white,
         [0., 2.78, 0.],
@@ -50,7 +50,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Fondasi",
+        "Foundation",
         "cylinder",
         navy,
         [0., 0.47, 0.],
@@ -58,7 +58,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Balkon",
+        "Balcony",
         "cylinder",
         navy,
         [0., 3.18, 0.],
@@ -66,7 +66,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Lentera",
+        "Lantern",
         "cylinder",
         "#FFCD52",
         [0., 3.7, 0.],
@@ -74,7 +74,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Bingkai atap",
+        "Roof trim",
         "cylinder",
         navy,
         [0., 4.095, 0.],
@@ -82,7 +82,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Puncak",
+        "Finial",
         "sphere",
         navy,
         [0., 4.89, 0.],
@@ -90,7 +90,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Antena",
+        "Antenna",
         "cylinder",
         navy,
         [0., 5.1, 0.],
@@ -98,7 +98,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Pagar",
+        "Rail",
         "torus",
         navy,
         [0., 3.58, 0.],
@@ -108,7 +108,7 @@ pub fn create() -> Vec<Object> {
     for i in 0..8 {
         let (x, z) = (i as f32 * TAU / 8.).sin_cos();
         add(
-            "Tiang",
+            "Post",
             "box",
             navy,
             [x * 0.84, 3.44, z * 0.84],
@@ -116,7 +116,7 @@ pub fn create() -> Vec<Object> {
             0.,
         );
         add(
-            "Bingkai kaca",
+            "Window frame",
             "box",
             navy,
             [x * 0.55, 3.67, z * 0.55],
@@ -124,16 +124,9 @@ pub fn create() -> Vec<Object> {
             0.,
         );
     }
+    add("Door", "box", navy, [0., 0.97, 0.76], [0.46, 0.8, 0.14], 0.);
     add(
-        "Pintu",
-        "box",
-        navy,
-        [0., 0.97, 0.76],
-        [0.46, 0.8, 0.14],
-        0.,
-    );
-    add(
-        "Kenop",
+        "Knob",
         "sphere",
         "#FFCB6A",
         [0.13, 0.94, 0.85],
@@ -141,10 +134,10 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     for (y, r) in [(1., 0.78), (2.01, 0.68), (2.79, 0.59)] {
-        add("Jendela", "box", navy, [r, y, 0.], [0.11, 0.31, 0.19], 0.);
+        add("Window", "box", navy, [r, y, 0.], [0.11, 0.31, 0.19], 0.);
     }
     add(
-        "Jendela",
+        "Window",
         "box",
         navy,
         [0., 2.79, 0.59],
@@ -152,7 +145,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Rumput",
+        "Grass",
         "island",
         "#94C96A",
         [0., 0.31, 0.],
@@ -160,7 +153,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Tebing",
+        "Cliff",
         "island",
         "#B68868",
         [0., -0.01, 0.],
@@ -168,7 +161,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Laut",
+        "Sea",
         "cylinder",
         "#36BBD2",
         [0., -0.3, 0.],
@@ -176,7 +169,7 @@ pub fn create() -> Vec<Object> {
         0.,
     );
     add(
-        "Dasar laut",
+        "Seabed",
         "cylinder",
         "#2362A4",
         [0., -0.54, 0.],
@@ -191,7 +184,7 @@ pub fn create() -> Vec<Object> {
         (1.76, -0.23, 0.9),
     ] {
         add(
-            "Batang",
+            "Trunk",
             "cylinder",
             "#714E48",
             [x, 0.62, z],
@@ -204,7 +197,7 @@ pub fn create() -> Vec<Object> {
             (1.29, 0.56, "#63CB84"),
         ] {
             add(
-                "Pinus",
+                "Pine",
                 "cone",
                 c,
                 [x, 0.42 + y * s, z],
@@ -215,7 +208,7 @@ pub fn create() -> Vec<Object> {
     }
     for i in 0..4 {
         add(
-            "Jalan",
+            "Path",
             "box",
             "#F6D4A4",
             [0., 0.445, 1.01 + i as f32 * 0.29],
@@ -237,7 +230,7 @@ pub fn create() -> Vec<Object> {
         } else {
             -0.08
         };
-        add("Batu", "rock", "#8593A6", [x, y, z], [d, d * 0.9, d], 0.);
+        add("Rock", "rock", "#8593A6", [x, y, z], [d, d * 0.9, d], 0.);
     }
     for (x, z, d) in [
         (1.2, 2.28, 0.58),
@@ -250,7 +243,7 @@ pub fn create() -> Vec<Object> {
         (2.25, -1.49, 0.58),
     ] {
         add(
-            "Ombak",
+            "Wave",
             "box",
             "#B6F6F4",
             [x, -0.14, z],

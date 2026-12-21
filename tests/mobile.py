@@ -36,12 +36,12 @@ with sync_playwright() as playwright:
         with page.expect_download() as evt:
             action(label)
         return evt.value.path()
-    (assets.parent / 'Pulau-Suar.obj').write_bytes(export('Model Blender (.obj)').read_bytes())
+    (assets.parent / 'Island-Suar.obj').write_bytes(export('Blender model (.obj)').read_bytes())
     tap('#project')
-    action('Proyek baru')
+    action('New project')
     assert stored() == []
     tap('#mobileAdd')
-    action('Kubus')
+    action('Cube')
     assert stored()[0]['shape'] == 'box'
     bounds = page.locator('#canvas').bounding_box()
     x,y = bounds['width']/2,bounds['y']+bounds['height']/2
@@ -51,15 +51,15 @@ with sync_playwright() as playwright:
         session.send('Input.dispatchTouchEvent', {'type':event,'touchPoints':[dict(x=a,y=b) for a,b in points]})
     page.wait_for_function("JSON.parse(localStorage.getItem('uma-v1')).objects[0].p[0] > 0")
     tap('#mobileProps')
-    page.locator('#name').fill('Kubus kecil')
+    page.locator('#name').fill('Small cube')
     page.locator('#name').blur()
     page.locator('.xyz input').first.fill('1.25')
     page.locator('.xyz input').first.blur()
     tap('#colors button')
-    assert stored()[0]['name']=='Kubus kecil'
+    assert stored()[0]['name']=='Small cube'
     assert stored()[0]['p'][0]==1.25
     assert stored()[0]['color']=='#FF5849'
-    tap('#fields button[title=Duplikat]')
+    tap('#fields button[title=Duplicate]')
     assert len(stored())==2
     tap('#undo')
     assert len(stored())==1
@@ -72,23 +72,23 @@ with sync_playwright() as playwright:
     page.reload()
     page.wait_for_selector('#loading',state='detached')
     assert page.locator('#count').inner_text()=='2'
-    model = export('Model Blender (.obj)').read_text().splitlines()
+    model = export('Blender model (.obj)').read_text().splitlines()
     assert len([line for line in model if line.startswith('v ')])==8
     assert len([line for line in model if line.startswith('f ')])==12
-    project = export('Proyek UmaStudio (.uma.json)').read_bytes()
+    project = export('UmaStudio project (.uma.json)').read_bytes()
     assert json.loads(project) == stored(), (project,stored())
     tap('#mobileAI')
     page.locator('textarea').fill('[{"shape":"<script>"}]')
-    action('Periksa JSON')
+    action('Check JSON')
     assert page.locator('[role=alert]').inner_text()
     assert len(stored())==2
     page.locator('textarea').fill('```json\n'+json.dumps(stored()[1:])+'\n```')
-    action('Periksa JSON')
-    action('Ganti proyek')
+    action('Check JSON')
+    action('Replace project')
     assert len(stored())==1
     tap('#project')
     with page.expect_file_chooser() as chooser:
-        action('Buka proyek JSON')
+        action('Open JSON project')
     chooser.value.set_files({'name':'model.uma.json','mimeType':'application/json','buffer':project})
     page.wait_for_function("document.querySelector('#count').innerText === '2'")
     assert stored()==json.loads(project)

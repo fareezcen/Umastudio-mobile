@@ -89,22 +89,22 @@ const icons = {
   Paintbrush,
 };
 const shapes = {
-  box: ["Kubus", "Box"],
-  sphere: ["Bola", "Globe"],
-  cylinder: ["Silinder", "Cylinder"],
-  cone: ["Kerucut", "Cone"],
+  box: ["Cube", "Box"],
+  sphere: ["Sphere", "Globe"],
+  cylinder: ["Cylinder", "Cylinder"],
+  cone: ["Cone", "Cone"],
   torus: ["Torus", "Torus"],
-  pyramid: ["Piramida", "Pyramid"],
-  tower: ["Menara", "Cylinder"],
-  rock: ["Batu", "Mountain"],
-  island: ["Pulau", "Hexagon"],
+  pyramid: ["Pyramid", "Pyramid"],
+  tower: ["Tower", "Cylinder"],
+  rock: ["Rock", "Mountain"],
+  island: ["Island", "Hexagon"],
 };
 const tools = {
   orbit: ["Orbit", "Orbit"],
-  move: ["Geser", "Move", "p"],
-  rotate: ["Putar", "Rotate3D", "r"],
-  scale: ["Skala", "Scaling", "s"],
-  pan: ["Geser kamera", "Hand"],
+  move: ["Move", "Move", "p"],
+  rotate: ["Rotate", "Rotate3D", "r"],
+  scale: ["Scale", "Scaling", "s"],
+  pan: ["Pan", "Hand"],
 };
 const colors = [
   "#FF5849",
@@ -193,7 +193,7 @@ function engine(wasm) {
   return (op, data = "") => {
     const bytes = encoder.encode(data);
     const p = wasm.reserve(bytes.length);
-    if (!p) throw Error("Proyek melebihi 64 KiB.");
+    if (!p) throw Error("Project exceeds 64 KiB.");
     new Uint8Array(wasm.memory.buffer, p, bytes.length).set(bytes);
     const len = wasm.run(op);
     const result = decoder.decode(
@@ -209,7 +209,7 @@ async function init() {
   );
   const rust = engine(instance.exports);
   let objects = rust(1),
-    title = "Pulau Suar",
+    title = "Lighthouse Island",
     selected = 0,
     tool = "orbit",
     tab = "p",
@@ -229,7 +229,7 @@ async function init() {
           : -1;
     }
   } catch {
-    toast("Penyimpanan lokal tidak tersedia.");
+    toast("Local storage is unavailable.");
   }
   const current = () => objects[selected];
   const snapshot = () => JSON.stringify({ objects, title, selected });
@@ -257,7 +257,7 @@ async function init() {
     try {
       localStorage.setItem(key, snapshot());
     } catch {
-      toast("Gagal menyimpan otomatis. Ekspor proyek untuk menyimpan.");
+      toast("Autosave failed. Export a copy of your project.");
     }
   }
   const limit = (n, axis) =>
@@ -335,7 +335,7 @@ async function init() {
       if (o.hidden) b.style.opacity = 0.5;
       button(
         row,
-        o.hidden ? "Tampilkan" : "Sembunyikan",
+        o.hidden ? "Show" : "Hide",
         o.hidden ? "EyeOff" : "Eye",
         () =>
           change(() => {
@@ -345,11 +345,14 @@ async function init() {
         true,
       );
     });
-    if (!objects.length) list.textContent = "Tambahkan objek untuk memulai.";
+    if (!objects.length) list.textContent = "Add an object to start.";
     const stats = $("stats");
     stats.replaceChildren();
-    el("b", stats).textContent = current()?.name || "Proyek kosong";
-    stats.append(objects.filter((x) => !x.hidden).length + " objek terlihat");
+    el("b", stats).textContent = current()?.name || "Empty project";
+    const visible = objects.filter((x) => !x.hidden).length;
+    stats.append(
+      visible + (visible === 1 ? " visible object" : " visible objects"),
+    );
     fields();
   }
   const setTab = (k) => {
@@ -361,7 +364,7 @@ async function init() {
       o = current();
     f.replaceChildren();
     if (!o) {
-      button(f, "Tambah objek", "Plus", addMenu);
+      button(f, "Add object", "Plus", addMenu);
       return;
     }
     const row = el("div", f, "row"),
@@ -369,7 +372,7 @@ async function init() {
     input.id = "name";
     input.value = o.name;
     input.maxLength = 40;
-    input.setAttribute("aria-label", "Nama objek");
+    input.setAttribute("aria-label", "Object name");
     const rename = () => {
       const value = input.value.trim();
       if (value && !/[\x00-\x1f\x7f-\x9f]/.test(value) && value !== o.name)
@@ -377,13 +380,13 @@ async function init() {
       else input.value = o.name;
     };
     input.onchange = rename;
-    button(row, "Duplikat", "Copy", duplicate, true, "mobile");
-    button(row, "Hapus", "Trash2", remove, true, "mobile");
+    button(row, "Duplicate", "Copy", duplicate, true, "mobile");
+    button(row, "Delete", "Trash2", remove, true, "mobile");
     const tabs = el("div", f, "tabs");
     for (const [k, name] of Object.entries({
-      p: "Posisi",
-      r: "Rotasi °",
-      s: "Skala",
+      p: "Position",
+      r: "Rotation °",
+      s: "Scale",
     })) {
       button(
         tabs,
@@ -421,7 +424,7 @@ async function init() {
         field.value = val;
       };
     });
-    el("h4", f).textContent = "Warna material";
+    el("h4", f).textContent = "Material color";
     const palette = el("div", f);
     palette.id = "colors";
     for (const color of colors) {
@@ -441,13 +444,13 @@ async function init() {
     const hex = el("input", col);
     hex.value = o.color;
     hex.maxLength = 7;
-    hex.setAttribute("aria-label", "Kode warna");
+    hex.setAttribute("aria-label", "Color code");
     hex.onchange = () => {
       if (/^#[a-f0-9]{6}$/i.test(hex.value))
         change(() => (o.color = hex.value));
       else {
         hex.value = o.color;
-        toast("Gunakan format #RRGGBB");
+        toast("Use the format #RRGGBB");
       }
     };
   }
@@ -472,7 +475,7 @@ async function init() {
   }
   function insert(o) {
     if (objects.length >= 128) {
-      toast("Batas 128 objek tercapai.");
+      toast("You have reached the 128-object limit.");
       return;
     }
     closePanels();
@@ -482,10 +485,10 @@ async function init() {
     });
     view.fit();
     setTool("move");
-    toast("Seret untuk menggeser " + o.name);
+    toast("Drag to move " + o.name);
   }
   function addMenu() {
-    modal("Tambah objek");
+    modal("Add object");
     const panel = el("div", content, "shapes");
     for (const [kind, [name, icon]] of Object.entries(shapes)) {
       button(panel, name, icon, () => {
@@ -535,12 +538,12 @@ async function init() {
     view.sync(objects, selected);
   };
   $("views").onclick = $("axes").onclick = () => {
-    modal("Sudut pandang");
+    modal("Camera view");
     for (const [label, icon, a, e] of [
-      ["Awal", "House", 0.49, 0.37],
-      ["Depan", "Box", 0, 0],
-      ["Atas", "ArrowUp", 0, 1.5707],
-      ["Kanan", "ArrowRight", Math.PI / 2, 0],
+      ["Home", "House", 0.49, 0.37],
+      ["Front", "Box", 0, 0],
+      ["Top", "ArrowUp", 0, 1.5707],
+      ["Right", "ArrowRight", Math.PI / 2, 0],
     ]) {
       button(content, label, icon, () => {
         closePanels();
@@ -581,19 +584,19 @@ async function init() {
     }
   }
   $("export").onclick = () => {
-    modal("Ekspor");
-    button(content, "Model Blender (.obj)", "Box", () => download(true));
-    button(content, "Proyek UmaStudio (.uma.json)", "Save", () =>
+    modal("Export");
+    button(content, "Blender model (.obj)", "Box", () => download(true));
+    button(content, "UmaStudio project (.uma.json)", "Save", () =>
       download(false),
     );
     para(
-      "OBJ memuat geometri objek yang terlihat. Simpan proyek untuk melanjutkan pengeditan lengkap.",
+      "OBJ includes visible objects. Save a project file to keep all objects and their editable settings.",
     );
   };
   function importJson(s, name) {
     try {
       const data = rust(2, s);
-      load(data, name.slice(0, 40) || "Proyek");
+      load(data, name.slice(0, 40) || "Project");
     } catch (e) {
       alert(e.message);
     }
@@ -606,56 +609,55 @@ async function init() {
       const f = input.files[0];
       if (!f) return;
       if (f.size > 65536) {
-        alert("Batas berkas 64 KiB.");
+        alert("The file must be 64 KiB or smaller.");
         return;
       }
       try {
         importJson(await f.text(), f.name.replace(/(\.uma)?\.json$/i, ""));
       } catch {
-        alert("Berkas gagal dibaca.");
+        alert("Could not read the file.");
       }
     };
     input.click();
   }
   $("project").onclick = () => {
-    modal("Proyek");
+    modal("Project");
     const field = el("input", content);
     field.value = title;
     field.maxLength = 40;
-    field.setAttribute("aria-label", "Judul proyek");
-    button(content, "Ganti nama", "Check", () => {
+    field.setAttribute("aria-label", "Project title");
+    button(content, "Rename", "Check", () => {
       if (field.value.trim()) {
         change(() => (title = field.value.trim()));
         closePanels();
       }
     });
-    button(content, "Proyek baru", "FilePlus2", () => load([], "Tanpa judul"));
-    button(content, "Buka proyek JSON", "FolderOpen", choose);
-    button(content, "Simpan proyek", "Save", () => download(false));
-    button(content, "Contoh Pulau Suar", "House", () =>
-      load(rust(1), "Pulau Suar"),
+    button(content, "New project", "FilePlus2", () => load([], "Untitled"));
+    button(content, "Open JSON project", "FolderOpen", choose);
+    button(content, "Save project", "Save", () => download(false));
+    button(content, "Lighthouse Island example", "House", () =>
+      load(rust(1), "Lighthouse Island"),
     );
     para(
-      "Hanya proyek terakhir yang tersimpan otomatis. Simpan salinan sebelum berganti proyek.",
+      "Only the latest project is saved automatically. Save a copy before switching projects.",
     );
   };
   function ai() {
-    modal("Asisten AI");
+    modal("AI Assistant");
     para(
-      "Salin instruksi, lalu tambahkan ide modelmu di ChatGPT atau Codex. Tempel jawaban JSON di bawah. Model saat ini tidak dikirim.",
+      "Copy the prompt and add your idea in ChatGPT or Codex. Paste the JSON response below. Your current model stays on this device.",
     );
     const prompt =
-      'Buat model 3D low-poly UmaStudio. Balas HANYA array JSON tanpa Markdown, maksimal 64 objek. Format contoh [{"name":"Badan","shape":"box","color":"#A07FFF","p":[0,0,0],"r":[0,0,0],"s":[1,1,1]}]. Setiap objek harus punya enam kolom tersebut. Nama 1–40 karakter. Pilih shape dari ' +
+      'Create a low-poly UmaStudio model. Return ONLY a JSON array with up to 64 objects and no Markdown. Use this format [{"name":"Body","shape":"box","color":"#A07FFF","p":[0,0,0],"r":[0,0,0],"s":[1,1,1]}]. Each object requires all six fields. Names must contain 1–40 characters. Choose a shape from ' +
       Object.keys(shapes).join(", ") +
-      ". Semua bentuk berpusat di tengah, diameter dan tinggi dasar 1 (torus tinggi 0.24). Y ke atas. p posisi XYZ -100 sampai 100, r rotasi XYZ derajat -360 sampai 360, s ukuran XYZ 0.01 sampai 100. Warna #RRGGBB. Ide saya: ";
-    button(content, "Salin instruksi", "Clipboard", async () => {
+      ". All shapes are centered with unit dimensions (torus height 0.24). Y points up. Use p for XYZ position from -100 to 100, r for XYZ rotation in degrees from -360 to 360, and s for XYZ scale from 0.01 to 100. Use #RRGGBB colors. My idea is ";
+    button(content, "Copy prompt", "Clipboard", async () => {
       try {
         if (window.UmaAndroid) UmaAndroid.copy(prompt);
         else if (navigator.clipboard)
           await navigator.clipboard.writeText(prompt);
         else throw Error();
-        message.textContent =
-          "Instruksi disalin. Tempel di ChatGPT atau Codex.";
+        message.textContent = "Prompt copied. Paste it into ChatGPT or Codex.";
       } catch {
         const t = el("textarea", content);
         t.value = prompt;
@@ -664,7 +666,7 @@ async function init() {
       }
     });
     for (const app of ["ChatGPT", "Codex"])
-      button(content, "Buka " + app, "ExternalLink", () => {
+      button(content, "Open " + app, "ExternalLink", () => {
         if (window.UmaAndroid) UmaAndroid.openAssistant(app === "Codex");
         else
           window.open(
@@ -674,13 +676,13 @@ async function init() {
           );
       });
     const reply = el("textarea", content);
-    reply.placeholder = "Tempel array JSON di sini…";
+    reply.placeholder = "Paste a JSON array here…";
     reply.maxLength = 65536;
     const message = el("p", content);
     message.setAttribute("role", "alert");
     button(
       content,
-      "Periksa JSON",
+      "Check JSON",
       "Check",
       () => {
         try {
@@ -692,11 +694,11 @@ async function init() {
               .replace(/```$/, ""),
           );
           if (!items.length || items.length > 64)
-            throw Error("Gunakan 1–64 objek.");
-          modal("Terapkan model AI?");
+            throw Error("Use 1–64 objects.");
+          modal("Apply AI model?");
           para(
             items.length +
-              " objek • " +
+              (items.length === 1 ? " object • " : " objects • ") +
               items
                 .slice(0, 5)
                 .map((x) => x.name)
@@ -704,18 +706,18 @@ async function init() {
               (items.length > 5 ? "…" : ""),
           );
           para(
-            "Model akan menggantikan proyek saat ini. Gunakan Urungkan untuk kembali.",
+            "Replace your project or add these objects if space allows. You can undo this change.",
           );
           button(
             content,
-            "Ganti proyek",
+            "Replace project",
             "Check",
-            () => load(items, "Model AI"),
+            () => load(items, "AI model"),
             false,
             "primary",
           );
           if (objects.length + items.length <= 128)
-            button(content, "Tambahkan ke proyek", "Plus", () => {
+            button(content, "Add to project", "Plus", () => {
               const n = objects.length;
               change(() => {
                 objects.push(...items);
@@ -734,15 +736,15 @@ async function init() {
   }
   $("ai").onclick = $("mobileAI").onclick = ai;
   $("help").onclick = () => {
-    modal("Panduan cepat");
+    modal("Quick guide");
     para(
-      "Ketuk objek untuk memilih. Seret dengan Orbit untuk mengitari model. Cubit untuk zoom atau geser dua jari untuk menggeser kamera.",
+      "Tap an object to select it. Drag with Orbit to look around. Pinch to zoom or drag with two fingers to pan.",
     );
     para(
-      "Dari atas ke bawah, alat di kiri adalah Orbit, Geser, Putar, Skala, dan Geser kamera. Pilih alat lalu seret di kanvas. Atur tiap sumbu dan warna lewat Properti.",
+      "The left toolbar has Orbit, Move, Rotate, Scale and Pan, in that order. Select a tool and drag on the canvas. Use Properties for precise adjustments and colors.",
     );
     para(
-      "Ketuk judul untuk mengelola proyek dan tombol unduh untuk ekspor. Di Blender, gunakan File → Import → Wavefront (.obj).",
+      "Tap the title to manage projects or the download icon to export. In Blender, choose File → Import → Wavefront (.obj).",
     );
   };
   document.onkeydown = (e) => {
@@ -762,5 +764,5 @@ async function init() {
 init().catch((e) => {
   console.error(e);
   $("loading").textContent =
-    "Tidak bisa membuka editor. Aktifkan WebGL dan perbarui Android System WebView atau Chrome.";
+    "Could not start the editor. Enable WebGL and update Android System WebView or Chrome.";
 });

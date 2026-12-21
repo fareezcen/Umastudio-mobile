@@ -4,3 +4,5 @@
 *.jks
 *.keystore
 __pycache__/
+*.p12
+*.password

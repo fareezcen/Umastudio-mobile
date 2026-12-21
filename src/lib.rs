@@ -51,12 +51,12 @@ impl Object {
 
 fn parse(data: &str) -> Result<Vec<Object>, &'static str> {
     let objects: Vec<Object> =
-        serde_json::from_str(data).map_err(|_| "Periksa format JSON proyek.")?;
+        serde_json::from_str(data).map_err(|_| "Check the project JSON format.")?;
     if objects.len() > 128 {
-        return Err("Batas proyek 128 objek.");
+        return Err("Projects can contain up to 128 objects.");
     }
     if !objects.iter().all(Object::validate) {
-        return Err("Nama, bentuk, warna, atau angka tidak valid.");
+        return Err("Invalid name, shape, color or number.");
     }
     Ok(objects)
 }
@@ -84,7 +84,7 @@ fn obj(scene: &[Object]) -> Result<String, &'static str> {
         offset += mesh.vertices.len();
     }
     if offset == 1 {
-        return Err("Tidak ada objek terlihat.");
+        return Err("No objects are visible.");
     }
     Ok(out)
 }
@@ -95,7 +95,7 @@ fn execute(op: u32, data: &str) -> Result<String, &'static str> {
         1 => Ok(serde_json::to_string(&island::create()).unwrap()),
         2 => Ok(serde_json::to_string(&parse(data)?).unwrap()),
         3 => obj(&parse(data)?),
-        _ => Err("Perintah tidak dikenal."),
+        _ => Err("Unknown command."),
     }
 }
 
@@ -134,7 +134,7 @@ mod tests {
     fn project_round_trip() {
         let demo = execute(1, "").unwrap();
         assert_eq!(execute(2, &demo).unwrap(), demo);
-        assert!(execute(3, &demo).unwrap().contains("Mercusuar"));
+        assert!(execute(3, &demo).unwrap().contains("Lighthouse"));
     }
     #[test]
     fn bad_input() {

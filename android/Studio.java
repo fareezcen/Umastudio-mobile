@@ -64,7 +64,7 @@ public final class Studio extends Activity {
                 catch (ActivityNotFoundException e) {
                     picker.onReceiveValue(null);
                     picker = null;
-                    message("Pemilih berkas tidak tersedia.");
+                    message("The file picker is unavailable.");
                 }
                 return true;
             }
@@ -78,7 +78,7 @@ public final class Studio extends Activity {
             while ((n = input.read(buffer)) != -1) html.append(buffer, 0, n);
             web.loadDataWithBaseURL(EDITOR, html.toString(), "text/html", "UTF-8", null);
         } catch (IOException e) {
-            message("Editor gagal dimuat.");
+            message("Could not load the editor.");
         }
     }
 
@@ -92,7 +92,7 @@ public final class Studio extends Activity {
             runOnUiThread(() -> {
                 Uri site = Uri.parse(codex ? "https://chatgpt.com/codex" : "https://chatgpt.com/");
                 try { startActivity(new Intent(Intent.ACTION_VIEW,site)); }
-                catch (ActivityNotFoundException e) { message("Browser tidak tersedia."); }
+                catch (ActivityNotFoundException e) { message("No browser is available."); }
             });
         }
 
@@ -108,7 +108,7 @@ public final class Studio extends Activity {
                 try { startActivityForResult(i,SAVE); }
                 catch (ActivityNotFoundException e) {
                     pending=null;
-                    message("Penyimpanan tidak tersedia.");
+                    message("Storage is unavailable.");
                 }
             });
         }
@@ -125,17 +125,17 @@ public final class Studio extends Activity {
             String text=pending;
             pending=null;
             if (file==null) return;
-            if (text==null) { message("Ekspor terputus. Silakan ulangi."); return; }
+            if (text==null) { message("Export interrupted. Please try again."); return; }
             final Uri uri=file;
             new Thread(() -> {
                 try (OutputStream out=getContentResolver().openOutputStream(uri,"wt")) {
                     if (out==null) throw new IOException();
                     out.write(text.getBytes(StandardCharsets.UTF_8));
                 } catch (Exception e) {
-                    message("Gagal menulis berkas.");
+                    message("Could not write the file.");
                     return;
                 }
-                message("Berkas tersimpan.");
+                message("File saved.");
             }).start();
         }
     }
