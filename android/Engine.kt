@@ -12,18 +12,37 @@ object Engine {
                        wire: Boolean, pixels: IntArray): Boolean
     external fun pick(x: Int, y: Int): Int
 
-    private fun call(op: Int, input: String = ""): String {
-        val bytes = input.toByteArray(Charsets.UTF_8)
-        require(bytes.size <= 65536) { "Project exceeds 64 KiB." }
-        val result = String(command(op, bytes) ?: error("Could not read the project."), Charsets.UTF_8)
-        require(!result.startsWith("!")) { result.drop(1) }
-        return result
+    private fun send(op: Int, data: ByteArray): ByteArray {
+        require(data.size <= MAX_FILE + 16) { "File exceeds 8 MiB." }
+        val bytes = command(op, data) ?: error("Could not read the project.")
+        if (bytes.firstOrNull() == '!'.code.toByte()) {
+            throw IllegalArgumentException(String(bytes, Charsets.UTF_8).drop(1))
+        }
+        return bytes
     }
+
+    private fun call(op: Int, input: String = "") =
+        String(send(op, input.toByteArray()), Charsets.UTF_8)
+
+    const val MAX_FILE = 8 * 1024 * 1024
 
     fun sample() = JSONArray(call(1))
     fun validate(json: String) = JSONArray(call(2, json))
-    fun export(scene: JSONArray) = call(3, scene.toString())
     fun update(scene: JSONArray) { call(4, scene.toString()) }
+    fun move(index: Int, o: JSONObject) {
+        val values = JSONArray().put(o.getJSONArray("p")).put(o.getJSONArray("r")).put(o.getJSONArray("s"))
+        call(5, "$index:$values")
+    }
+
+    // Extension and NUL precede the unmodified file bytes in the JNI message.
+    fun importFile(ext: String, data: ByteArray): Pair<String,JSONArray> {
+        require(ext.length in 1..10) { "Unknown extension." }
+        val result = String(send(10, (ext+"\u0000").toByteArray()+data), Charsets.UTF_8)
+        return result.substringBefore('\n') to JSONArray(result.substringAfter('\n'))
+    }
+    fun exportFile(ext: String, scene: String) =
+        send(11, (ext+"\u0000").toByteArray()+scene.toByteArray())
+
 }
 
 class Project {
@@ -46,8 +65,10 @@ class Project {
     }
 
     fun record() {
-        if (undo.size >= 30) undo.removeFirst()
         undo.addLast(snapshot())
+        while (undo.size > 1 && (undo.size > 30 || undo.sumOf { it.length } > 4 * 1024 * 1024)) {
+            undo.removeFirst()
+        }
         redo.clear()
     }
 
@@ -71,8 +92,8 @@ fun shape(key: String, position: FloatArray) = JSONObject()
 fun limit(axis: String, value: Double): Double {
     require(value.isFinite()) { "Enter a finite number." }
     return when(axis) {
-        "s" -> value.coerceIn(0.01, 100.0)
+        "s" -> value.coerceIn(0.0001, 2000000.0)
         "r" -> value.coerceIn(-360.0, 360.0)
-        else -> value.coerceIn(-100.0, 100.0)
+        else -> value.coerceIn(-1000000.0, 1000000.0)
     }
 }

@@ -1,6 +1,6 @@
 import * as icons from "lucide";
 import { writeFileSync } from "node:fs";
-const names = "Move Orbit Rotate3D Scaling Hand Scan ZoomIn ZoomOut Undo2 Redo2 Download Plus Layers SlidersHorizontal Sparkles ChevronDown";
+const names = "Move Orbit Rotate3D Scaling Hand Scan ZoomIn ZoomOut Undo2 Redo2 Upload Download Plus Layers SlidersHorizontal Sparkles ChevronDown";
 function path([type,a]) {
   if(type==="path")return a.d;
   if(type==="line")return `M${a.x1} ${a.y1}L${a.x2} ${a.y2}`;

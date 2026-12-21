@@ -15,6 +15,8 @@ pub fn create() -> Vec<Object> {
             r: [0., yaw, 0.],
             s,
             hidden: false,
+            #[cfg(not(target_arch = "wasm32"))]
+            mesh: None,
         });
     };
     add(

@@ -3,16 +3,38 @@ use serde::Serialize;
 use std::f32::consts::{PI, TAU};
 
 pub const KINDS: &[&str] = &[
-    "box", "sphere", "cylinder", "cone", "torus", "pyramid", "tower", "rock", "island",
+    "box", "sphere", "cylinder", "cone", "torus", "pyramid", "tower", "rock", "island", "wedge",
 ];
 
-#[derive(Serialize, Default)]
+#[derive(Serialize, Default, Clone, Debug)]
 pub struct Mesh {
     pub vertices: Vec<V>,
     pub faces: Vec<[usize; 3]>,
 }
 impl Mesh {
     pub fn new(kind: &str) -> Self {
+        if kind == "wedge" {
+            return Mesh {
+                vertices: vec![
+                    [-0.5, -0.5, -0.5],
+                    [0.5, -0.5, -0.5],
+                    [0.5, -0.5, 0.5],
+                    [-0.5, -0.5, 0.5],
+                    [0.5, 0.5, 0.5],
+                    [-0.5, 0.5, 0.5],
+                ],
+                faces: vec![
+                    [0, 1, 2],
+                    [0, 2, 3],
+                    [3, 2, 4],
+                    [3, 4, 5],
+                    [0, 3, 5],
+                    [1, 4, 2],
+                    [0, 5, 4],
+                    [0, 4, 1],
+                ],
+            };
+        }
         let mut m = Mesh::default();
         // Lathe profile in (radius, height) order, from bottom to top.
         let (n, profile): (usize, Vec<(f32, f32)>) = match kind {

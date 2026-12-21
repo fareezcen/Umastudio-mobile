@@ -32,7 +32,7 @@ class Studio : Activity() {
     private lateinit var redo: TextView
     private val tools = mutableMapOf<String,TextView>()
     private val prefs by lazy { getSharedPreferences("studio", MODE_PRIVATE) }
-    private var pending: String? = null
+    private var pending: ByteArray? = null
     private var dialog: Dialog? = null
     private val fontScale get() = resources.displayMetrics.density
     private fun dp(x: Int) = (x * fontScale).roundToInt()
@@ -124,6 +124,7 @@ class Studio : Activity() {
         redo=button("Redo","redo2") { project.travel(false); refresh(true) }
         bar.cell(undo,44,44)
         bar.cell(redo,44,44)
+        bar.cell(button("Import","upload"){open()},44,44)
         bar.cell(button("Export","download",ACCENT){exports()},40,42)
         root.cell(bar,56,MATCH)
 
@@ -238,8 +239,8 @@ class Studio : Activity() {
             sync()
         }
         choice("New project"){ load(JSONArray(),"Untitled") }
-        choice("Open JSON project"){ open() }
-        choice("Save project"){ save(false) }
+        choice("Import model or project"){ open() }
+        choice("Save project"){ save("json") }
         choice("Lighthouse Island example"){ load(Engine.sample(),"Lighthouse Island") }
         choice("Recover v0.1.1 autosave"){ recoverPrevious() }
         note("Only the last project is saved automatically. Export a copy before switching projects.")
@@ -271,8 +272,8 @@ class Studio : Activity() {
                 line.cell(button(shapes.getValue(key),color=PANEL){
                     val p=view.center.copyOf()
                     if (project.objects.length()>0) {
-                        p[0]=(p[0]+1.55f).coerceIn(-100f,100f)
-                        p[2]=(p[2]+1f).coerceIn(-100f,100f)
+                        p[0]=(p[0]+1.55f).coerceIn(-1000000f,1000000f)
+                        p[2]=(p[2]+1f).coerceIn(-1000000f,1000000f)
                     }
                     insert(shape(key,p))
                 },54)
@@ -283,11 +284,8 @@ class Studio : Activity() {
     private fun insert(item: JSONObject) {
         require(project.objects.length()<128){"The project already has 128 objects."}
         close()
-        project.record()
-        project.selected=project.objects.length()
-        project.objects.put(item)
+        append(JSONArray().put(item))
         selectTool("Move")
-        refresh(true)
     }
 
     private fun objects() = sheet("Objects (${project.objects.length()})") {
@@ -382,21 +380,121 @@ class Studio : Activity() {
     }
 
     private fun exports() = sheet("Export") {
-        choice("Blender model (.obj)"){ save(true) }
-        choice("UmaStudio project (.uma.json)"){ save(false) }
-        note("OBJ exports the visible meshes. Save a project file to keep editing.")
+        choice("Blender model (.obj)"){ save("obj") }
+        choice("Binary glTF (.glb)"){ save("glb") }
+        choice("Embedded glTF (.gltf)"){ save("gltf") }
+        choice("3D printing (.stl)"){ save("stl") }
+        choice("Polygon mesh (.ply)"){ save("ply") }
+        choice("Object File Format (.off)"){ save("off") }
+        choice("Roblox model (.rbxm)"){ roblox("rbxm") }
+        choice("Roblox XML model (.rbxmx)"){ roblox("rbxmx") }
+        choice("UmaStudio project (.uma.json)"){ save("json") }
+        note("Export visible objects or save the whole project to keep editing. GLB keeps mesh geometry, names and object colors.")
+    }
+
+    private fun roblox(ext: String) {
+        val simple=setOf("box","sphere","cylinder","wedge")
+        val count=(0 until project.objects.length()).count {
+            val o=project.objects.getJSONObject(it)
+            !o.optBoolean("hidden") && o.getString("shape") !in simple
+        }
+        if(count==0) return save(ext)
+        sheet("Simplify for Roblox?") {
+            note("$count shapes cannot be stored as basic Roblox Parts. Towers become cylinders. Other custom shapes and meshes become bounding boxes. To keep the mesh, use GLB or OBJ in Studio’s 3D Importer.")
+            choice("Keep geometry as GLB",true){save("glb")}
+            choice("Export simplified Parts (.$ext)"){save(ext)}
+        }
     }
 
     private fun open() {
         startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT)
-            .addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),OPEN)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+            .putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI,
+                Uri.parse("content://com.android.externalstorage.documents/document/primary%3ADownload")),OPEN)
     }
-    private fun save(obj: Boolean) {
-        pending=if (obj) Engine.export(project.objects) else project.objects.toString()
-        val file=project.title.replace(Regex("[^a-zA-Z0-9_-]"),"_") + if(obj)".obj" else ".uma.json"
-        startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
-            .setType(if(obj)"application/octet-stream" else "application/json")
-            .putExtra(Intent.EXTRA_TITLE,file),SAVE)
+
+    private fun save(ext: String) {
+        val projectText=project.objects.toString()
+        val suffix=if(ext=="json")".uma.json" else ".$ext"
+        val file=project.title.replace(Regex("[^a-zA-Z0-9_-]"),"_")+suffix
+        convert("Preparing $suffix…", { Engine.exportFile(ext, projectText) }) { bytes ->
+            pending=bytes
+            startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType(if(ext=="json")"application/json" else "application/octet-stream")
+                .putExtra(Intent.EXTRA_TITLE,file),SAVE)
+        }
+    }
+
+    // Keep file reads, native codecs and writes off the UI thread. The old scene
+    // stays intact until the user selects Add or Open in the preview.
+    private fun <T> convert(title: String, work: () -> T, success: (T) -> Unit) {
+        sheet(title) { note("Processing locally on this device.") }
+        val progress=dialog
+        progress?.setCancelable(false)
+        Thread {
+            val result=runCatching(work)
+            runOnUiThread {
+                if(isDestroyed || isFinishing || progress!=dialog) return@runOnUiThread
+                close()
+                result.onSuccess { value -> guarded { success(value) } }.onFailure { err ->
+                    sheet("File error") {
+                        note(if(err is IllegalArgumentException) err.message ?: "Unsupported file."
+                            else "Could not access this file. Choose a smaller local model or another location.")
+                        choice("OK",true){}
+                    }
+                }
+            }
+        }.start()
+    }
+
+    private fun preview(name: String, info: String, items: JSONArray) {
+        sheet("Import model") {
+            note(name)
+            note("Objects (${items.length()})   " + (0 until min(4,items.length())).joinToString {
+                items.getJSONObject(it).getString("name")
+            })
+            if(info.isNotBlank())note(info)
+            if(items.length()>0 && project.objects.length()+items.length()<=128) {
+                choice("Add to scene",true) { append(items) }
+            }
+            choice("Open as project") {
+                load(items,name.substringBeforeLast('.').removeSuffix(".uma").ifEmpty{"Imported model"})
+            }
+            note("Opening a project replaces the current scene. Tap Undo to go back.")
+        }
+    }
+
+    private fun append(items: JSONArray) {
+        val next=JSONArray()
+        for (source in listOf(project.objects,items)) {
+            for(i in 0 until source.length()) next.put(source.getJSONObject(i))
+        }
+        Engine.validate(next.toString())
+        project.record()
+        project.selected=project.objects.length()
+        project.objects=next
+        refresh(true)
+    }
+
+    private fun readModel(file: Uri): Triple<String,String,JSONArray> {
+        val column=android.provider.OpenableColumns.DISPLAY_NAME
+        val name=contentResolver.query(file,arrayOf(column),null,null,null)?.use {
+            if(it.moveToFirst())it.getString(0) else null
+        } ?: file.lastPathSegment ?: "model"
+        val ext=name.substringAfterLast('.', "").lowercase(java.util.Locale.ROOT)
+        val data=java.io.ByteArrayOutputStream()
+        val buf=ByteArray(32768)
+        checkNotNull(contentResolver.openInputStream(file)).use {
+            while(true) {
+                val n=it.read(buf)
+                if(n<=0)break
+                require(data.size()+n<=Engine.MAX_FILE){"Choose a model up to 8 MiB."}
+                data.write(buf,0,n)
+            }
+        }
+        val (info,items)=Engine.importFile(ext,data.toByteArray())
+        return Triple(name,info,items)
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -405,29 +503,16 @@ class Studio : Activity() {
         val export=pending
         pending=null
         if(resultCode!=RESULT_OK||file==null||file.scheme!="content")return
-        Thread {
-            try {
-                if(requestCode==SAVE) {
-                    checkNotNull(export)
-                    checkNotNull(contentResolver.openOutputStream(file,"wt")).use{ it.write(export.toByteArray()) }
-                    runOnUiThread { toast("File saved.") }
-                } else if(requestCode==OPEN) {
-                    val input=ByteArray(65537)
-                    var n=0
-                    checkNotNull(contentResolver.openInputStream(file)).use {
-                        while(n<input.size) {
-                            val count=it.read(input,n,input.size-n)
-                            if(count<=0)break
-                            n+=count
-                        }
-                    }
-                    val json=String(input,0,n,Charsets.UTF_8)
-                    runOnUiThread { if(!isDestroyed) guarded{load(Engine.validate(json),"Imported project")} }
-                }
-            } catch(e:Exception) {
-                runOnUiThread { toast("Could not access this file. Please try again.") }
+        if(requestCode==SAVE) {
+            convert("Saving file…", {
+                requireNotNull(export){"Export interrupted. Please try again."}
+                checkNotNull(contentResolver.openOutputStream(file,"wt")).use{it.write(export)}
+            }) { toast("File saved.") }
+        } else if(requestCode==OPEN) {
+            convert("Reading model…", { readModel(file) }) { (name,info,items) ->
+                preview(name,info,items)
             }
-        }.start()
+        }
     }
 
     // The old origin is only opened when explicitly recovering a 0.1.1 project.
@@ -494,10 +579,7 @@ class Studio : Activity() {
                 sheet("Apply AI model?") {
                     note("Objects (${scene.length()})   " + (0 until min(5,scene.length())).joinToString { scene.getJSONObject(it).getString("name") })
                     if (project.objects.length()+scene.length()<=128) choice("Add to project",true) {
-                        project.record()
-                        project.selected=project.objects.length()
-                        for(i in 0 until scene.length())project.objects.put(scene.getJSONObject(i))
-                        refresh(true)
+                        append(scene)
                     }
                     choice("Replace project"){load(scene,"AI model")}
                 }
@@ -508,7 +590,8 @@ class Studio : Activity() {
     private fun help() = sheet("Quick guide") {
         note("Tap a shape to select it. Drag to orbit, pinch to zoom or move two fingers to pan.")
         note("Choose Orbit, Move, Rotate, Scale or Pan from the left toolbar. Drag on the canvas. Use Properties to enter exact values and colors.")
-        note("Tap the title for project files. Export OBJ to open your visible meshes in Blender.")
-        note("UmaStudio 0.2.0 • Kotlin + Rust • ${if(Process.is64Bit()) 64 else 32}-bit")
+        note("Tap Import (up arrow) for OBJ, FBX, GLB, embedded glTF, STL, PLY, OFF, Roblox model or place files, and UmaStudio projects. Tap the down arrow to export.")
+        note("Import limits are 8 MiB, 128 objects, 50,000 imported triangles and 150,000 imported vertices. Materials are simplified to one color per object.")
+        note("UmaStudio 0.3.0 • Kotlin + Rust • ${if(Process.is64Bit()) 64 else 32}-bit")
     }
 }

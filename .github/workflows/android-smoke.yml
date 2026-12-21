@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       arm:
-        description: Test ARM libraries with Android native translation and upgrade from v0.1.1
+        description: Test ARM libraries with Android native translation and upgrade from v0.2.0
         type: boolean
         default: false
 permissions:

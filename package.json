@@ -1,7 +1,7 @@
 {
   "name": "umastudio-mobile",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "scripts": {
     "build": "cargo build --locked --release --target wasm32-unknown-unknown && node build.mjs",
     "apk": "bash android/native.sh && bash android/build.sh",

@@ -30,6 +30,7 @@ fi
 work=$(mktemp -d "$out/build.XXXXXX")
 mkdir "$work/assets"
 cp node_modules/lucide/LICENSE "$work/assets/Lucide.txt"
+cp android/ThirdParty.txt "$work/assets/"
 cp -r android/res "$work/res"
 node android/icons.mjs "$work/res/drawable"
 kotlinc android/*.kt -jvm-target 1.8 -classpath "$platform" -d "$work/app.jar"

@@ -14,9 +14,9 @@ if [[ "${2:-false}" == true ]]; then
   if [[ "$1" == 32 ]]; then processor=armeabi-v7a; else processor=arm64-v8a; fi
   abi=(--abi "$processor")
   adb shell getprop ro.product.cpu.abilist | grep -Fw "$processor"
-  curl -fsSL --retry 2 "https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.1.1/UmaStudio-0.1.1.apk" -o previous.apk
-  echo "7d1e59b5a582c308613a47d3ac3c7ba1870eb3e5df54b4e82ddad3d205163de1  previous.apk" | sha256sum -c -
-  adb install previous.apk
+  curl -fsSL --retry 2 "https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.2.0/UmaStudio-0.2.0-universal.apk" -o previous.apk
+  echo "81d6df782ed851c523a955a963b3aff48e9a9bdf97053e2e8965ce9eac1c25ec  previous.apk" | sha256sum -c -
+  adb install "${abi[@]}" previous.apk
 fi
 for variant in "${1}bit" universal; do
   adb install -r "${abi[@]}" "downloads/UmaStudio-$version-$variant.apk"

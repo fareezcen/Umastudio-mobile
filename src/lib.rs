@@ -1,5 +1,7 @@
 #[cfg(not(target_arch = "wasm32"))]
 mod android;
+#[cfg(not(target_arch = "wasm32"))]
+mod formats;
 mod island;
 mod mesh;
 #[cfg(not(target_arch = "wasm32"))]
@@ -22,21 +24,42 @@ struct Object {
     s: V,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     hidden: bool,
+    #[cfg(not(target_arch = "wasm32"))]
+    #[serde(
+        default,
+        with = "formats::packed",
+        skip_serializing_if = "Option::is_none"
+    )]
+    mesh: Option<Mesh>,
 }
 
 impl Object {
+    fn geometry(&self) -> std::borrow::Cow<'_, Mesh> {
+        #[cfg(not(target_arch = "wasm32"))]
+        if let Some(mesh) = &self.mesh {
+            return std::borrow::Cow::Borrowed(mesh);
+        }
+        std::borrow::Cow::Owned(Mesh::new(&self.shape))
+    }
+    fn valid_shape(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.mesh.is_some() {
+            return self.shape == "mesh";
+        }
+        mesh::KINDS.contains(&self.shape.as_str())
+    }
     fn validate(&self) -> bool {
         let bounded = |v: V, min, max| v.iter().all(|x| (min..=max).contains(x));
         self.name.chars().count() <= 40
             && !self.name.trim().is_empty()
             && !self.name.chars().any(char::is_control)
-            && mesh::KINDS.contains(&self.shape.as_str())
+            && self.valid_shape()
             && self.color.len() == 7
             && self.color.starts_with('#')
             && self.color[1..].bytes().all(|c| c.is_ascii_hexdigit())
-            && bounded(self.p, -100., 100.)
+            && bounded(self.p, -1e6, 1e6)
             && bounded(self.r, -360., 360.)
-            && bounded(self.s, 0.01, 100.)
+            && bounded(self.s, 0.0001, 2e6)
     }
 
     // Match Three.js Euler XYZ (intrinsic), with the Y axis pointing up.
@@ -62,6 +85,8 @@ fn parse(data: &str) -> Result<Vec<Object>, &'static str> {
     if !objects.iter().all(Object::validate) {
         return Err("Invalid name, shape, color or number.");
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    formats::budget(&objects)?;
     Ok(objects)
 }
 
@@ -69,7 +94,7 @@ fn obj(scene: &[Object]) -> Result<String, &'static str> {
     let mut out = String::from("# UmaStudio Mobile | Y up | vertex RGB\n");
     let mut offset = 1;
     for (i, item) in scene.iter().enumerate().filter(|(_, o)| !o.hidden) {
-        let mesh = Mesh::new(&item.shape);
+        let mesh = item.geometry();
         let name: String = item
             .name
             .chars()
@@ -82,7 +107,7 @@ fn obj(scene: &[Object]) -> Result<String, &'static str> {
             let [x, y, z] = item.world(*v);
             writeln!(out, "v {x:.5} {y:.5} {z:.5} {r:.3} {g:.3} {b:.3}").unwrap();
         }
-        for [a, b, c] in mesh.faces {
+        for &[a, b, c] in &mesh.faces {
             writeln!(out, "f {} {} {}", a + offset, b + offset, c + offset).unwrap();
         }
         offset += mesh.vertices.len();

@@ -1,6 +1,6 @@
 // Orthographic software rasterizer for Android. One depth and object ID per pixel.
 // Coordinates are in world units until projection. Positive Z faces the camera.
-use super::{Mesh, Object, V};
+use super::{Object, V};
 
 fn sub(a: V, b: V) -> V {
     [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
@@ -112,13 +112,24 @@ impl Frame {
             if obj.hidden {
                 continue;
             }
-            let mesh = Mesh::new(&obj.shape);
+            let mesh = obj.geometry();
             let rgb = u32::from_str_radix(&obj.color[1..], 16).unwrap_or(0x888888);
-            let world: Vec<_> = mesh.vertices.into_iter().map(|p| obj.world(p)).collect();
+            let world: Vec<_> = mesh
+                .vertices
+                .iter()
+                .copied()
+                .map(|p| obj.world(p))
+                .collect();
             let screen: Vec<_> = world.iter().copied().map(project).collect();
-            for face in mesh.faces {
+            for face in &mesh.faces {
                 let [a, b, c] = face.map(|j| world[j]);
-                let normal = cross(sub(b, a), sub(c, a));
+                let mut normal = cross(sub(b, a), sub(c, a));
+                let mut face = *face;
+                // Imported surfaces can be open sheets with either winding.
+                if obj.mesh.is_some() && dot(normal, [sy * cp, sp, cyaw * cp]) < 0. {
+                    face.swap(1, 2);
+                    normal = normal.map(|x| -x);
+                }
                 self.triangle(
                     face.map(|j| screen[j]),
                     shade(normal, rgb),

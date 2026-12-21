@@ -48,3 +48,45 @@ adb('shell','input','keyevent','4')
 tap('Export',screen())
 assert 'Blender model (.obj)' in screen()
 print('PASS: installed, rendered, added cube, undid edit, opened properties and export')
+
+def pick_file(name):
+    tap('Import', screen())
+    time.sleep(1)
+    picker = screen()
+    if not any(item.startswith(name) for item in picker):
+        if 'Show roots' in picker:
+            tap('Show roots', picker)
+            picker = screen()
+        tap('Downloads', picker)
+        picker = screen()
+    capture('picker')
+    tap(next(item for item in picker if item.startswith(name)), picker)
+    time.sleep(1)
+    preview = screen()
+    capture('preview-' + name)
+    assert 'Add to scene' in preview and 'Open as project' in preview
+    return preview
+
+if sys.argv[1] == 'universal':
+    adb('shell','input','keyevent','4')
+    for path in Path('tests/fixtures').iterdir():
+        adb('push', str(path), '/sdcard/Download/' + path.name)
+    tap('Open as project', pick_file('Pyramid'))
+    imported = screen()
+    assert 'Pyramid' in imported and any('1 visible object' in item for item in imported)
+    capture('mesh')
+    tap('Export',imported)
+    tap('Binary glTF (.glb)',screen())
+    time.sleep(1)
+    save = screen()
+    capture('save')
+    tap(next(item for item in save if item.lower() == 'save'),save)
+    time.sleep(2)
+    files = adb('shell','find','/sdcard/Download','-name','Pyramid.glb').decode().splitlines()
+    assert files, adb('shell','ls','-R','/sdcard/Download')
+    data = adb('exec-out','cat',files[0])
+    assert data[:4] == b'glTF' and int.from_bytes(data[8:12],'little') == len(data)
+    tap('Add to scene', pick_file('Parts'))
+    assert any('77 visible' in item for item in screen())
+    capture('merged')
+    print('PASS: imported OBJ, saved binary GLB and merged a Roblox RBXM model')

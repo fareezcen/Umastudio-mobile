@@ -5,7 +5,7 @@ bin="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin"
 build_native(){
   local abi=$1 target=$2 clang=$3
   local var="CARGO_TARGET_${target^^}_LINKER"
-  env "${var//-/_}=$bin/${clang}24-clang" \
+  env CC="$bin/${clang}24-clang" AR="$bin/llvm-ar" "${var//-/_}=$bin/${clang}24-clang" \
     RUSTFLAGS='-C link-arg=-Wl,-z,max-page-size=16384' \
     cargo build --locked --release --target "$target"
   mkdir -p "dist/lib/$abi"

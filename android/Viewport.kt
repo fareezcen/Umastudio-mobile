@@ -65,7 +65,7 @@ class Viewport(context: Context, val project: Project, val onChange: () -> Unit)
         }
         offsetX = 0f
         offsetY = 0f
-        span = if (lo[0].isFinite()) .2f else 7f
+        span = if (lo[0].isFinite()) .002f else 7f
         for (k in 0..2) {
             center[k] = if (lo[k].isFinite()) (hi[k]+lo[k])*.5f else 0f
             span = max(span, (hi[k]-lo[k])*1.46f)
@@ -80,7 +80,7 @@ class Viewport(context: Context, val project: Project, val onChange: () -> Unit)
     }
 
     fun zoom(factor: Float) {
-        span = (span*factor).coerceIn(.03f, 1400f)
+        span = (span*factor).coerceIn(.0001f, 8000000f)
         redraw()
     }
 
@@ -178,7 +178,7 @@ class Viewport(context: Context, val project: Project, val onChange: () -> Unit)
                 }
                 vector.put(i,limit(axis, round(value*10000)/10000))
             }
-            update()
+            Engine.move(project.selected, obj)
         }
         redraw()
     }
