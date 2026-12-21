@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"
+    />
+    <meta name="theme-color" content="#15171e" />
+    <link rel="icon" href="data:," />
+    <title>UmaStudio • Editor 3D</title>
+    <style>
+      /*style*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <button id="project" title="Menu proyek">
+        <svg class="logo" viewBox="0 0 32 32">
+          <path fill="#c3b3ff" d="m16 1 13 7.5-13 7.4L3 8.5z" />
+          <path fill="#997bff" d="m2 10 13 7.5v14L2 24z" />
+          <path fill="#7954ed" d="m30 10-13 7.5v14L30 24z" />
+          <path
+            fill="#171822"
+            d="m6 12.2 4 2.3v6.6l6 3.5 6-3.5v-6.6l4-2.3v11.2l-10 5.7-10-5.7z"
+          />
+        </svg>
+        <b>UmaStudio</b><span id="title"></span><i data-icon="ChevronDown"></i>
+      </button>
+      <div class="spacer"></div>
+      <button id="undo" title="Urungkan"><i data-icon="Undo2"></i></button>
+      <button id="redo" title="Ulangi"><i data-icon="Redo2"></i></button>
+      <div class="line"></div>
+      <button id="ai" class="desktop">
+        <i data-icon="Sparkles"></i>Asisten AI
+      </button>
+      <button id="export" class="primary" title="Ekspor">
+        <i data-icon="Download"></i><span>Ekspor</span>
+      </button>
+    </header>
+    <main>
+      <div id="view">
+        <canvas id="canvas" aria-label="Area kerja 3D"></canvas>
+        <div id="viewbar" class="row">
+          <button id="views">
+            <i data-icon="Box"></i><span>Ortografis</span
+            ><i data-icon="ChevronDown"></i>
+          </button>
+          <button id="grid" title="Kisi"><i data-icon="Grid2X2"></i></button>
+          <button id="wire" title="Kerangka">
+            <i data-icon="Pentagon"></i>
+          </button>
+        </div>
+        <div class="rail" id="tools"></div>
+        <button id="axes" title="Atur sudut pandang">
+          <svg viewBox="0 0 90 90"></svg>
+        </button>
+        <div class="rail" id="zoom">
+          <button id="fit" title="Tampilkan semua">
+            <i data-icon="Scan"></i>
+          </button>
+          <button id="in" title="Perbesar"><i data-icon="ZoomIn"></i></button>
+          <button id="out" title="Perkecil"><i data-icon="ZoomOut"></i></button>
+        </div>
+        <div id="stats"></div>
+        <div id="quick" class="desktop row">
+          <button class="primary" id="add">
+            <i data-icon="Plus"></i>Tambah
+          </button>
+          <button id="duplicate" title="Duplikat">
+            <i data-icon="Copy"></i>
+          </button>
+          <button id="delete" title="Hapus"><i data-icon="Trash2"></i></button>
+        </div>
+        <button id="help" title="Panduan">
+          <i data-icon="CircleHelp"></i>
+        </button>
+        <div id="toast" role="status"></div>
+      </div>
+      <aside>
+        <section id="objects">
+          <div class="heading">
+            <i data-icon="Layers"></i>Objek <small id="count"></small>
+            <div class="spacer"></div>
+            <button id="plus" title="Tambah objek">
+              <i data-icon="Plus"></i></button
+            ><button class="mobile close" title="Tutup">
+              <i data-icon="X"></i>
+            </button>
+          </div>
+          <div id="list"></div>
+        </section>
+        <section id="props">
+          <div class="heading">
+            <i data-icon="SlidersHorizontal"></i>Properti
+            <div class="spacer"></div>
+            <button class="mobile close" title="Tutup">
+              <i data-icon="X"></i>
+            </button>
+          </div>
+          <div id="fields"></div>
+        </section>
+      </aside>
+    </main>
+    <footer class="mobile">
+      <button id="mobileAdd"><i data-icon="Plus"></i>Tambah</button>
+      <button id="mobileObjects"><i data-icon="Layers"></i>Objek</button>
+      <button id="mobileProps">
+        <i data-icon="SlidersHorizontal"></i>Properti
+      </button>
+      <button id="mobileAI"><i data-icon="Sparkles"></i>Asisten AI</button>
+    </footer>
+    <div id="shade" hidden>
+      <section id="modal" role="dialog" aria-modal="true">
+        <div class="heading">
+          <strong></strong>
+          <div class="spacer"></div>
+          <button class="close" title="Tutup"><i data-icon="X"></i></button>
+        </div>
+        <div id="content"></div>
+      </section>
+    </div>
+    <div id="loading">Memuat UmaStudio…</div>
+    <script>
+      /*script*/
+    </script>
+    <!-- /*licenses*/ -->
+  </body>
+</html>
