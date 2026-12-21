@@ -43,6 +43,14 @@ Requires Android 7.0 or later. Choose by Android OS architecture. A phone with a
 3. Select a mesh to move, rotate, scale, duplicate, rename or recolor it.
 4. Tap **Export** (down arrow), choose a format, then choose a location and tap **Save**. Model exports include visible objects. Save a **UmaStudio project** to preserve hidden objects and editable primitives.
 
+Try the [pyramid OBJ](https://github.com/fareezcen/Umastudio-mobile/raw/v0.3.0/tests/fixtures/Pyramid.obj) and [lighthouse RBXM](https://github.com/fareezcen/Umastudio-mobile/raw/v0.3.0/tests/fixtures/Parts.rbxm) used in the Android tests.
+
+| Open an OBJ | Review a Roblox model | Merge its Parts |
+|:---:|:---:|:---:|
+| <img src="downloads/obj.png" alt="Imported pyramid in the viewport" width="215"> | <img src="downloads/import.png" alt="Import dialog showing 76 objects in Parts.rbxm" width="215"> | <img src="downloads/roblox.png" alt="Simplified lighthouse with the pyramid in a 77-object scene" width="215"> |
+
+### Supported formats
+
 | File type | Import | Export | What transfers |
 |---|:---:|:---:|---|
 | GLB, glTF 2.0 | Yes | Yes | Static triangle meshes with names and object colors. Use GLB or embedded buffers, without Draco compression. |
