@@ -138,10 +138,10 @@ fn closed_and_outward() {
                 assert!(edges.insert(edge));
             }
             let [a, b, c] = face.map(|i| m.vertices[i]);
-            for i in 0..3 {
+            for (i, x) in a.iter().enumerate() {
                 let j = (i + 1) % 3;
                 let k = (i + 2) % 3;
-                volume += a[i] * (b[j] * c[k] - b[k] * c[j]);
+                volume += x * (b[j] * c[k] - b[k] * c[j]);
             }
         }
         assert!(volume > 0., "{kind}");

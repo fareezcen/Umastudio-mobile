@@ -9,7 +9,7 @@ from xml.etree import ElementTree
 def adb(*args):
     return subprocess.check_output(['adb', *args])
 
-def screen():
+def screen(retries=2):
     time.sleep(0.6)
     adb('shell','uiautomator','dump','/sdcard/window.xml')
     root = ElementTree.fromstring(adb('exec-out','cat','/sdcard/window.xml'))
@@ -20,9 +20,15 @@ def screen():
             if label:
                 points[label] = (str((x+r)//2),str((y+b)//2))
     print(list(points)[:30],flush=True)
+    # A slow emulator boot can leave a launcher dialog over our activity.
+    # Only dismiss this specific launcher ANR. App errors must still fail.
+    if retries and "Pixel Launcher isn't responding" in points and 'Close app' in points:
+        tap('Close app', points)
+        return screen(retries-1)
     return points
 
 def tap(label,points):
+    print('Tap', label, points[label], flush=True)
     adb('shell','input','tap',*points[label])
 
 def capture(label):
@@ -30,8 +36,8 @@ def capture(label):
     Path('evidence',sys.argv[1]+'-'+label+'.png').write_bytes(content)
     return content
 
-initial = capture('home')
 buttons = screen()
+initial = capture('home')
 assert '3D editor ready' in buttons and 'Lighthouse Island' in buttons
 tap('Add', buttons)
 tap('Cube', screen())
@@ -59,10 +65,20 @@ def pick_file(name):
             picker = screen()
         tap('Downloads', picker)
         picker = screen()
-    capture('picker')
-    tap(next(item for item in picker if item.startswith(name)), picker)
+    if 'List view' in picker:
+        tap('List view',picker)
+        picker = screen()
+    capture('picker-' + name)
+    title = next(item for item in picker if item.startswith(name))
+    tap(title, picker)
     time.sleep(1)
     preview = screen()
+    if 'Show roots' in preview and title in preview:
+        tap(title,preview)
+        time.sleep(1)
+        preview = screen()
+    if 'Reading model…' in preview:
+        preview = screen()
     capture('preview-' + name)
     assert 'Add to scene' in preview and 'Open as project' in preview
     return preview
