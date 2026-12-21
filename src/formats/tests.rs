@@ -118,3 +118,47 @@ fn blender_fixtures() {
         );
     }
 }
+
+#[test]
+fn roblox_place_filters_scripts_and_warns_about_meshes() {
+    let xml = br#"<roblox version="4">
+        <Item class="Workspace" referent="0">
+          <Properties><string name="Name">Workspace</string></Properties>
+          <Item class="MeshPart" referent="1">
+            <Properties>
+              <string name="Name">Roof</string>
+              <Vector3 name="size"><X>2</X><Y>3</Y><Z>4</Z></Vector3>
+            </Properties>
+          </Item>
+          <Item class="Script" referent="2">
+            <Properties><ProtectedString name="Source">exampleSource</ProtectedString></Properties>
+          </Item>
+        </Item>
+    </roblox>"#;
+    let model = import("rbxlx", xml).unwrap();
+    let text = std::str::from_utf8(&model).unwrap();
+    assert!(text.starts_with("Roblox Parts only. 1 mesh"));
+    assert!(!text.contains("exampleSource"));
+    let objects = load("rbxlx", xml);
+    assert_eq!(objects.len(), 1);
+    assert_eq!(objects[0].shape, "box");
+    assert_eq!(objects[0].s, [2., 3., 4.]);
+    let binary = include_bytes!("../../tests/fixtures/Parts.rbxm");
+    assert_eq!(load("rbxl", binary).len(), 76);
+    assert!(import("rbxl", &binary[..binary.len() / 2]).is_err());
+}
+
+#[test]
+fn scene_visibility_and_file_limits() {
+    let mut objects = load("obj", include_bytes!("../../tests/fixtures/Pyramid.obj"));
+    assert_eq!(objects[0].geometry().faces.len(), 6);
+    objects[0].hidden = true;
+    assert!(export("obj", &objects).is_err());
+    assert!(load("json", &export("json", &objects).unwrap())[0].hidden);
+    assert!(budget(&vec![objects[0].clone(); 129]).is_err());
+    assert!(import("obj", &vec![0; MAX_FILE + 1]).is_err());
+    let external = br#"{"asset":{"version":"2.0"},"buffers":[{"uri":"data.bin","byteLength":4}]}"#;
+    assert!(import("gltf", external)
+        .unwrap_err()
+        .contains("external files"));
+}
