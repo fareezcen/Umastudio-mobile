@@ -1,0 +1,45 @@
+name: Android installation and launch
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 30
+            arch: x86
+            bits: 32
+          - api: 35
+            arch: x86_64
+            bits: 64
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Start Android
+        env:
+          IMAGE: system-images;android-${{ matrix.api }};google_apis;${{ matrix.arch }}
+        run: |
+          sudo chmod 666 /dev/kvm
+          sdkmanager --install emulator platform-tools "$IMAGE" > "$RUNNER_TEMP/sdk.log"
+          echo no | avdmanager create avd -f -n studio -k "$IMAGE" --device pixel_2
+          "$ANDROID_HOME/emulator/emulator" -avd studio -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -cores 2 -memory 2560 > "$RUNNER_TEMP/emu.log" 2>&1 &
+          timeout 240 adb wait-for-device || { tail -60 "$RUNNER_TEMP/emu.log"; exit 1; }
+          for i in {1..100}; do
+            if adb shell getprop sys.boot_completed | grep -q '1'; then break; fi
+            sleep 2
+          done
+          adb shell input keyevent 82
+          adb shell getprop ro.product.cpu.abilist
+      - name: Check editor
+        run: bash tests/android-smoke.sh ${{ matrix.bits }}
+      - name: Collect diagnostics
+        if: always()
+        run: |
+          tail -20 "$RUNNER_TEMP/emu.log" || true
+          timeout 15 adb logcat -d | grep -iE 'AndroidRuntime|umastudio|chromium.*error|FATAL EXCEPTION' | tail -60 || true
