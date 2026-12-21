@@ -36,7 +36,7 @@ with sync_playwright() as playwright:
         with page.expect_download() as evt:
             action(label)
         return evt.value.path()
-    (assets.parent / 'Island-Suar.obj').write_bytes(export('Blender model (.obj)').read_bytes())
+    (assets.parent / 'Lighthouse-Island.obj').write_bytes(export('Blender model (.obj)').read_bytes())
     tap('#project')
     action('New project')
     assert stored() == []

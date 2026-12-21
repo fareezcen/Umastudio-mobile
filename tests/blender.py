@@ -4,7 +4,7 @@ import bpy
 
 dist = Path(__file__).resolve().parents[1] / 'dist'
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.wm.obj_import(filepath=str(dist/'Pulau-Suar.obj'), use_split_objects=True)
+bpy.ops.wm.obj_import(filepath=str(dist/'Lighthouse-Island.obj'), use_split_objects=True)
 objects = list(bpy.context.scene.objects)
 assert len(objects) == 76, len(objects)
 materials = {}
@@ -30,7 +30,7 @@ for screen in bpy.data.screens:
             view.region_3d.view_distance = 11
             view.region_3d.view_location = (0, 0, 2)
             view.overlay.show_overlays = False
-target = str(dist/'Pulau-Suar.blend')
+target = str(dist/'Lighthouse-Island.blend')
 bpy.ops.wm.save_as_mainfile(filepath=target, compress=True)
 bpy.ops.wm.open_mainfile(filepath=target)
 assert len(bpy.context.scene.objects) == 76

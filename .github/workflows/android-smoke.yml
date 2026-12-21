@@ -48,6 +48,12 @@ jobs:
           adb shell getprop ro.product.cpu.abilist
       - name: Check editor
         run: bash tests/android-smoke.sh ${{ matrix.bits }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: android-${{ matrix.bits }}
+          path: evidence/*.png
+          retention-days: 5
       - name: Collect diagnostics
         if: always()
         run: |

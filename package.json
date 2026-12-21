@@ -1,11 +1,11 @@
 {
   "name": "umastudio-mobile",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.2.0",
   "scripts": {
     "build": "cargo build --locked --release --target wasm32-unknown-unknown && node build.mjs",
-    "apk": "npm run build && bash android/build.sh",
-    "apk:release": "npm run build && bash android/build.sh release",
+    "apk": "bash android/native.sh && bash android/build.sh",
+    "apk:release": "bash android/native.sh && bash android/build.sh release",
     "test": "cargo test --locked && npm run build && python tests/mobile.py"
   },
   "dependencies": {

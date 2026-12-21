@@ -1,5 +1,9 @@
+#[cfg(not(target_arch = "wasm32"))]
+mod android;
 mod island;
 mod mesh;
+#[cfg(not(target_arch = "wasm32"))]
+mod raster;
 
 use mesh::Mesh;
 use serde::{Deserialize, Serialize};

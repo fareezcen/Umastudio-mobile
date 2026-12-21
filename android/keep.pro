@@ -1,0 +1,5 @@
+-keep class com.fareezcen.umastudio.Studio { *; }
+-keep class com.fareezcen.umastudio.Engine { *; }
+-dontwarn org.jetbrains.annotations.**
+-dontwarn org.intellij.lang.annotations.**
+-dontwarn java.lang.invoke.StringConcatFactory

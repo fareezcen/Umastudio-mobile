@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-set -eu
-apk=downloads/UmaStudio-0.1.1.apk
-adb install "$apk"
-adb shell am start -W -n com.fareezcen.umastudio/.Studio
-sleep 8
-adb shell pidof com.fareezcen.umastudio
-adb shell uiautomator dump /sdcard/window.xml
-adb pull /sdcard/window.xml window.xml
-python3 - <<'PY'
-import xml.etree.ElementTree as et
-labels=[a.get(k) for a in et.parse('window.xml').iter('node') for k in ['text','content-desc'] if a.get(k)]
-print(labels)
-assert 'Lighthouse Island' in labels, 'Startup did not reach the editor'
-PY
+set -euo pipefail
+version=$(node -p 'require("./package.json").version')
+package=com.fareezcen.umastudio
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+adb shell wm size 780x1688
+adb shell wm density 320
+adb shell input keyevent 82
+mkdir -p evidence
+for variant in "${1}bit" universal; do
+  adb install -r "downloads/UmaStudio-$version-$variant.apk"
+  adb shell am force-stop "$package"
+  adb shell am start -W -n "$package/.Studio"
+  sleep 3
+  adb shell pidof "$package"
+  adb shell dumpsys package "$package" | grep -E 'primaryCpuAbi=|versionName='
+  python3 tests/check-editor.py "$variant"
+done
