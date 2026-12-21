@@ -1,4 +1,4 @@
-# UmaStudio Mobile
+# UmaStudio Mobile Super lightweight!
 
 Import, edit and export low-poly models on Android for Blender, Roblox Studio and 3D printing. The editor runs offline. Kotlin provides the Android interface and Rust draws meshes directly into a bitmap. Opening the editor requires no WebView, WebGL, or WebAssembly.
 
