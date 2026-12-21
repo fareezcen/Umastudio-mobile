@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Published release tag (for example v0.1.1)
+        description: Published release tag (for example v0.2.0)
         type: string
         required: true
 
@@ -34,9 +34,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="UmaStudio-${TAG#v}.apk"
-          for file in "$apk" UmaStudio.html Lighthouse-Island.blend SHA256SUMS; do
+          files=("UmaStudio-${TAG#v}-universal.apk" "UmaStudio-${TAG#v}-32bit.apk" "UmaStudio-${TAG#v}-64bit.apk")
+          for file in "${files[@]}" SHA256SUMS; do
             test -f "$file" && test ! -L "$file" || exit 1
           done
           sha256sum --check --strict SHA256SUMS
-          gh release upload "$TAG" "$apk" UmaStudio.html Lighthouse-Island.blend SHA256SUMS
+          signer=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          test -x "$signer"
+          for file in "${files[@]}"; do
+            grep -Fq "  $file" SHA256SUMS
+            "$signer" verify --print-certs "$file" | grep -F 'SHA-256 digest: 5c200a60d08275ce1af14bca0b11b6a6326c1be82cd3f634da00466d8447cf8a'
+          done
+          gh release upload "$TAG" "${files[@]}"

@@ -1,26 +1,35 @@
 # UmaStudio Mobile
 
-Build low-poly models on Android and export them to Blender. The editor runs offline using Rust compiled to WebAssembly, Three.js and Android System WebView.
+Build low-poly models on Android and export them to Blender. The editor runs offline. Kotlin provides the Android interface and Rust draws meshes directly into a bitmap. Opening the editor requires no WebView, WebGL, or WebAssembly.
 
-<img src="downloads/mobile.png" alt="Lighthouse Island open in the UmaStudio mobile editor" width="260" align="right">
+<img src="downloads/mobile.png" alt="Lighthouse Island running in the Android editor" width="240" align="right">
 
-## Download v0.1.1
+## Android downloads · v0.2.0
 
-- [Android APK](https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.1.1/UmaStudio-0.1.1.apk) · 221 KiB
-- [Release notes and checksums](https://github.com/fareezcen/Umastudio-mobile/releases/tag/v0.1.1)
-- [Offline browser edition](https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.1.1/UmaStudio.html)
-- [Lighthouse Island for Blender](https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.1.1/Lighthouse-Island.blend)
+**Install one APK.** For most people the [Universal APK](https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.2.0/UmaStudio-0.2.0-universal.apk) is the simplest choice.
 
-The universal APK targets Android 7.0 and later on 32-bit and 64-bit devices. It requires a GPU and WebView with WebGL and WebAssembly support. Update Android System WebView or Chrome if the editor fails to start. Physical 32-bit Android hardware has yet to be tested.
+| Download | Android CPU support |
+|---|---|
+| [Universal](https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.2.0/UmaStudio-0.2.0-universal.apk) | All four architectures |
+| [32-bit](https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.2.0/UmaStudio-0.2.0-32bit.apk) | armeabi-v7a and x86 |
+| [64-bit](https://github.com/fareezcen/Umastudio-mobile/releases/download/v0.2.0/UmaStudio-0.2.0-64bit.apk) | arm64-v8a and x86_64 |
 
-**Coming from the v0.1.0 debug APK?** Save your project as a `.uma.json` file outside the app before uninstalling it. The release uses a new signing certificate, so Android requires a fresh install. Open the APK, follow the Android installation prompts, then tap the project title and choose **Open JSON project**.
+Requires Android 7.0 or later. Choose by Android OS architecture. A phone with a 64-bit chip can still run 32-bit Android.
+
+**Updating v0.1.1** — Install the APK over the existing release. It uses the same signing certificate. To retrieve a previous local project, tap the title and choose **Recover v0.1.1 autosave**. This optional step uses WebView to read the old storage. Keep the old app data until recovery is complete.
+
+**Updating the v0.1.0 debug APK** — Export projects to external files before uninstalling the debug build. Its certificate differs from the signed releases.
+
+[Release notes](https://github.com/fareezcen/Umastudio-mobile/releases/tag/v0.2.0) · [Checksums](downloads/SHA256SUMS) · [Desktop Blender sample](downloads/Lighthouse-Island.blend) · [Offline browser edition](downloads/UmaStudio.html)
+
+<br clear="right">
 
 ## Start modeling
 
 1. Tap **Lighthouse Island** and choose **New project** or edit the sample directly.
 2. Tap **Add** to insert a shape. Tap the model or use **Objects** to select an object.
 3. Use Orbit, Move, Rotate, Scale or Pan in the left toolbar. Pinch to zoom or drag with two fingers to pan.
-4. Use **Properties** to change a name, adjust an axis or pick a color. Tap the framing icon to see the whole scene.
+4. Use **Properties** to change a name, adjust an axis or pick a color, then tap **Apply**. Tap the framing icon to see the whole scene.
 5. Tap the download icon. Choose **UmaStudio project** to keep editing or **Blender model** to export visible objects. Only the most recent project is autosaved.
 
 <br clear="right">
@@ -37,24 +46,28 @@ Open **AI Assistant → Copy prompt**. Paste the prompt into ChatGPT or Codex, a
 
 This is a manual copy-and-paste workflow. The editor does not send your project to an AI service, store API keys or execute generated code. External services require a connection and may require an account. Each response can include up to 64 objects.
 
-## Build
+## Build Android APKs
 
-Use Linux, Node.js 20+, npm, Rust 1.88+ and rustup. The HTML bundles Three.js and Lucide with their licenses.
+Use Linux x86-64, Node.js 20+, npm, Rust 1.88 or later, JDK 21 and Kotlin CLI 2.1.21. Set `ANDROID_HOME` to the Android SDK with platform 35 and Build Tools 35.0.0, and `ANDROID_NDK_HOME` to NDK r27d. Ensure `kotlinc`, `java` and `keytool` are on PATH.
 
 ```sh
-rustup target add wasm32-unknown-unknown
 npm ci
-npm run build
+rustup target add armv7-linux-androideabi aarch64-linux-android i686-linux-android x86_64-linux-android
+npm run apk
 ```
 
-Open `dist/assets/UmaStudio.html` in a compatible browser. For Android, install JDK 17 or 21, Android SDK Platform 35 and Build Tools 35.0.0. Set `ANDROID_HOME` to the absolute SDK path.
+The build places three debug APKs in `dist/`. The Android package uses JNI and bundles Lucide vector drawables. Its Rust libraries use 16 KiB ELF segment alignment.
 
-- `npm run apk` creates a development APK using a local debug key in `dist/`.
-- `npm run apk:release` requires `UMA_KEYSTORE` and `UMA_PASSWORD_FILE` to point to private files outside the repository. Use the alias `umastudio` and the same password for the key and keystore. Back up both securely. Android requires the original signing key for updates.
+For `npm run apk:release`, point `UMA_KEYSTORE` and `UMA_PASSWORD_FILE` to private files outside the repository. Use the alias `umastudio` and the same password for the key and keystore. Android requires the original signing key for updates.
 
-## Verify
+## Test and verify
 
-- `cargo test --locked` checks mesh integrity, winding, project validation, transformations and OBJ indices.
-- `npm test` also builds the editor and runs touch and file tests using Python 3, Playwright and Chromium. Install Playwright in a virtual environment with `python -m pip install playwright` and install the browser with `python -m playwright install chromium` if needed.
-- After `npm test`, run `blender -b --factory-startup --python-exit-code 1 --python tests/blender.py` in Blender 4.3 to import the exported OBJ, validate its meshes and colors, create materials and reopen the saved sample.
-- Both Android build commands verify the APK signature and print the package metadata. Check downloaded files with `sha256sum -c SHA256SUMS` in the directory containing all three files.
+- Run `cargo test --locked` to test mesh integrity, rasterization, picking, depth ordering, validation and OBJ export.
+- Use the **Android installation and launch** workflow to install the signed APKs on Android 11 and 15 emulators. Select the ARM option to test an upgrade from v0.1.1 with Android native translation. The workflow checks the viewport, object creation, undo, properties and export.
+- Check the APKs with `cd downloads && sha256sum -c SHA256SUMS`. The release certificate SHA-256 fingerprint is `5c200a60d08275ce1af14bca0b11b6a6326c1be82cd3f634da00466d8447cf8a`.
+
+## Browser edition
+
+The separate browser build uses WebAssembly and Three.js. Install the Rust target with `rustup target add wasm32-unknown-unknown`, then run `npm run build` and open `dist/assets/UmaStudio.html`.
+
+Run `npm test` with Python 3, Playwright and Chromium for browser touch and file tests. Then run `blender -b --factory-startup --python-exit-code 1 --python tests/blender.py` in Blender 4.3 to validate the resulting OBJ and save the sample.
